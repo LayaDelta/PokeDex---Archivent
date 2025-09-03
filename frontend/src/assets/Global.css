@@ -1,0 +1,47 @@
+/* src/index.css o src/App.css */
+body {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Roboto', sans-serif;
+
+  /* Fondo estilo Pokédex */
+  background: linear-gradient(135deg, #e63946, #d90429, #9d0208);
+  background-size: 300% 300%;
+  animation: gradientMove 12s ease infinite;
+
+  min-height: 100vh;
+  color: #fff;
+}
+
+/* Movimiento suave del fondo */
+@keyframes gradientMove {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Efecto de líneas como circuitos */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 0px,
+    rgba(255, 255, 255, 0.05) 1px,
+    transparent 1px,
+    transparent 80px
+  );
+  z-index: -1;
+}
+
+/* Overlay para dar profundidad */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at top left, rgba(255,255,255,0.2), transparent 60%),
+              radial-gradient(circle at bottom right, rgba(0,0,0,0.3), transparent 70%);
+  z-index: -1;
+}
