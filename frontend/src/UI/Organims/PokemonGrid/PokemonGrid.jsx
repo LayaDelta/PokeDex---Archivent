@@ -1,4 +1,5 @@
 // src/Organisms/PokemonGrid/PokemonGrid.jsx
+import usePokemonColumns from "../../../Hooks/usePokemonColumns";
 import PokemonCard from "../../Molecules/PokemonCard/PokemonCard";
 import PokemonCardSkeleton from "../../Molecules/PokemonCard/PokemonCardSkeleton";
 
@@ -6,16 +7,7 @@ export default function PokemonGrid({ pokemons = [], loading = false }) {
   const totalColumns = 4;
   const itemsPerColumn = 5;
 
-  // Crear 4 columnas vacías
-  const columns = Array.from({ length: totalColumns }, () => []);
-
-  // Distribuir los primeros 20 pokemons columna por columna
-  for (let i = 0; i < totalColumns * itemsPerColumn; i++) {
-    const columnIndex = i % totalColumns; // 0,1,2,3 repetidamente
-    if (pokemons[i]) {
-      columns[columnIndex].push(pokemons[i]);
-    }
-  }
+  const columns = usePokemonColumns(pokemons, totalColumns, itemsPerColumn);
 
   return (
     <div className="row">

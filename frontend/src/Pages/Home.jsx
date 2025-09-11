@@ -1,25 +1,16 @@
 // src/Pages/HomePage.jsx
-import { useNavigate, useParams } from "react-router-dom";
-import usePokemon from "../Hooks/usePokemon";
+import useHomePage from "../Hooks/UseHome";
 import HomeTemplate from "../UI/Templates/HomeTemplate/HomeTemplate";
 
 export default function HomePage() {
-  const { page } = useParams();
-  const navigate = useNavigate();
-
-  const currentPage = Math.max(1, parseInt(page, 10) || 1);
-  const { data: pokemons, loading } = usePokemon(currentPage, 20);
-
-  console.log("👉 Pokemons en HomePage:", pokemons);
+  const { pokemons, loading, onPrev, onNext } = useHomePage(20);
 
   return (
     <HomeTemplate
       pokemons={pokemons}
       loading={loading}
-      onPrev={() => {
-        if (currentPage > 1) navigate(`/page/${currentPage - 1}`);
-      }}
-      onNext={() => navigate(`/page/${currentPage + 1}`)}
+      onPrev={onPrev}
+      onNext={onNext}
     />
   );
 }
