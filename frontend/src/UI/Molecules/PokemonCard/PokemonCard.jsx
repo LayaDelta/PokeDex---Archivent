@@ -5,7 +5,7 @@ import Card from "../../Atoms/Card/Card";
 import Heading from "../../Atoms/Heading/Heading";
 import Image from "../../Atoms/Image/Image";
 import Text from "../../Atoms/Text/Text";
-import "./PokemonCard.module.css";
+import styles from "./PokemonCard.module.css"; // ✅ Importar como objeto
 import PokemonCardSkeleton from "./PokemonCardSkeleton";
 
 function PokemonCard({ id, name, image, types, weight, height, onView, loading }) {
@@ -14,9 +14,9 @@ function PokemonCard({ id, name, image, types, weight, height, onView, loading }
   }
 
   return (
-    <Card className="pokemon-card text-center">
+    <Card className={`${styles.pokemonCard} text-center`}>
       {/* Imagen */}
-      <Image src={image} alt={name} className="pokemon-img mx-auto" />
+      <Image src={image} alt={name} className={`${styles.pokemonImg} mx-auto`} />
 
       {/* Nombre y número */}
       <Heading level={5} className="mt-3">

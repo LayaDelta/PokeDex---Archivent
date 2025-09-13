@@ -1,3 +1,4 @@
+import styles from "./Badge.module.css";
 
 const typeColors = {
   fire: "#EE8130",
@@ -20,13 +21,16 @@ const typeColors = {
   steel: "#B7B7CE",
 };
 
-function Badge({ type, text, className = "", ...props }) {
+export default function Badge({ type, text, className = "", ...props }) {
   const bgColor = typeColors[type.toLowerCase()] || "#777";
-  const textColor = type.toLowerCase() === "electric" || type.toLowerCase() === "ice" ? "#333" : "#fff";
+  const textColor =
+    type.toLowerCase() === "electric" || type.toLowerCase() === "ice"
+      ? "#333"
+      : "#fff";
 
   return (
     <span
-      className={`badge ${className}`}
+      className={`${styles.badge} ${className}`}
       style={{ backgroundColor: bgColor, color: textColor }}
       {...props}
     >
@@ -34,5 +38,3 @@ function Badge({ type, text, className = "", ...props }) {
     </span>
   );
 }
-
-export default Badge;

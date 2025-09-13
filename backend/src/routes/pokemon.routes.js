@@ -3,7 +3,8 @@ import { getPokemonList } from "../controllers/pokemon.controller.js";
 
 const router = Router();
 
-// GET /api/pokemon?page=1&limit=20
+// Lista paginada → /api/pokemon?page=1&limit=20
 router.get("/", getPokemonList);
+
 
 export default router;

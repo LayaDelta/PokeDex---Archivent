@@ -1,21 +1,18 @@
-.pokemon-card {
+.pokemonCard {
   border: 3px solid #222;
   border-radius: 20px;
   background: linear-gradient(145deg, #fff, #f8f8f8);
   transition: transform 0.2s ease;
-
-  /* 👇 estas 3 líneas son la clave */
   width: 100%;
-  max-width: 200px; /* controla el ancho máximo */
-  margin: 0 auto;   /* centra la card dentro de la columna */
+  max-width: 100%;
+  margin: 0 auto;
 }
 
-.pokemon-card:hover {
+.pokemonCard:hover {
   transform: translateY(-5px);
 }
 
-/* Imagen */
-.pokemon-img {
+.pokemonImg {
   width: 120px;
   height: 120px;
   object-fit: contain;
@@ -23,48 +20,107 @@
   margin: 0 auto;
 }
 
-/* Asegúrate de que cada tipo tenga su color propio */
-.type-fire {
+/* Estilos de tipos */
+.typeFire {
   background-color: #EE8130;
   color: #fff !important;
 }
 
-.type-water {
+.typeWater {
   background-color: #6390F0;
   color: #fff !important;
 }
 
-.type-grass {
+.typeGrass {
   background-color: #7AC74C;
   color: #fff !important;
 }
 
-.type-electric {
-  background-color: #F7D02C; /* amarillo real */
-  color: #333 !important;    /* contraste */
+.typeElectric {
+  background-color: #F7D02C;
+  color: #333 !important;
 }
 
-.type-psychic {
+.typePsychic {
   background-color: #F95587;
   color: #fff !important;
 }
 
-.type-ice {
+.typeIce {
   background-color: #96D9D6;
   color: #333 !important;
 }
 
-.type-dragon {
+.typeDragon {
   background-color: #6F35FC;
   color: #fff !important;
 }
 
-.type-dark {
+.typeDark {
   background-color: #705746;
   color: #fff !important;
 }
 
-.type-fairy {
+.typeFairy {
   background-color: #D685AD;
   color: #fff !important;
+}
+
+.skeletonCard {
+  border: 3px solid #222;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #fff, #f8f8f8);
+  transition: transform 0.2s ease;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.skeletonCard:hover {
+  transform: translateY(-5px);
+}
+
+/* Skeleton base */
+.skeleton {
+  background: #e0e0e0;
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Efecto "shimmer" */
+.skeleton::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 200%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.6),
+    transparent
+  );
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+  100% {
+    left: 100%;
+  }
+}
+
+.skeletonCircle {
+  border-radius: 50%;
+}
+
+.skeletonText {
+  border-radius: 0.25rem;
+}
+.skeletonImg {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 1rem auto;
 }
