@@ -1,50 +1,55 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 /**
  * Hook para obtener Pokémon con:
  * - paginación
  * - búsqueda por nombre
  * - filtrado por tipos
- * - soporte para formas alternativas / megaevoluciones
+ * - variantes (megaevoluciones, formas regionales, gmax, etc.)
  */
 export default function usePokemon(page = 1, limit = 20, search = "", types = []) {
   const [data, setData] = useState([]);
   const [total, setTotal] = useState(0); // total de Pokémon filtrados
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  useEffect(() => {
-    async function fetchPokemon() {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams({ page, limit });
-        if (search) params.append("search", search);
-        if (types.length > 0) params.append("types", types.join(","));
-
-        const res = await fetch(`http://localhost:4000/api/pokemon?${params.toString()}`);
-        if (!res.ok) throw new Error("Error fetching Pokémon");
-
-        const json = await res.json();
-
-        /**
-         * json.pokemons tiene ya los Pokémon con sus formas alternativas
-         * Las formas están ordenadas justo después del Pokémon principal
-         */
-        setData(json.pokemons);
-        setTotal(json.total);
-      } catch (err) {
-        console.error(err);
-        setData([]);
-        setTotal(0);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchPokemon();
+  const params = useMemo(() => {
+    const query = new URLSearchParams({ page, limit });
+    if (search) query.append("search", search);
+    if (types.length > 0) query.append("types", types.join(","));
+    return query.toString();
   }, [page, limit, search, types]);
 
-  // calcular total de páginas
-  const totalPages = Math.ceil(total / limit);
+  const fetchPokemon = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`http://localhost:4000/api/pokemon?${params}`);
+      if (!res.ok) throw new Error("Error fetching Pokémon");
 
-  return { data, total, totalPages, loading };
+      const json = await res.json();
+
+      /**
+       * json.pokemons ya trae cada Pokémon con sus variantes en `variants`
+       */
+      setData(json.pokemons);
+      setTotal(json.total);
+    } catch (err) {
+      console.error(err);
+      setError(err.message);
+      setData([]);
+      setTotal(0);
+    } finally {
+      setLoading(false);
+    }
+  }, [params]);
+
+  useEffect(() => {
+    fetchPokemon();
+  }, [fetchPokemon]);
+
+  // calcular total de páginas
+  const totalPages = useMemo(() => Math.ceil(total / limit), [total, limit]);
+
+  return { data, total, totalPages, loading, error };
 }

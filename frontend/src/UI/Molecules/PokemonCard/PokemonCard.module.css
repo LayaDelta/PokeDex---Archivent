@@ -1,23 +1,30 @@
 .pokemonCard {
   border: 3px solid #222;
   border-radius: 20px;
-  background: linear-gradient(145deg, #fff, #f8f8f8);
-  transition: transform 0.2s ease;
+  background: linear-gradient(145deg, #ffffff, #f8f8f8);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
   width: 100%;
   max-width: 100%;
   margin: 0 auto;
+  padding: 1rem;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
 }
 
 .pokemonCard:hover {
-  transform: translateY(-5px);
+  transform: translateY(-6px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
 }
 
+/* Imagen con fondo circular */
 .pokemonImg {
   width: 120px;
   height: 120px;
   object-fit: contain;
   display: block;
   margin: 0 auto;
+  background: radial-gradient(circle, #f0f0f0, #fafafa);
+  border-radius: 50%;
+  padding: 0.5rem;
 }
 
 /* Estilos de tipos */
@@ -66,22 +73,17 @@
   color: #fff !important;
 }
 
+/* Skeleton */
 .skeletonCard {
   border: 3px solid #222;
   border-radius: 20px;
   background: linear-gradient(145deg, #fff, #f8f8f8);
-  transition: transform 0.2s ease;
   width: 100%;
   max-width: 100%;
   margin: 0 auto;
   padding: 1rem;
 }
 
-.skeletonCard:hover {
-  transform: translateY(-5px);
-}
-
-/* Skeleton base */
 .skeleton {
   background: #e0e0e0;
   border-radius: 8px;
@@ -89,7 +91,6 @@
   overflow: hidden;
 }
 
-/* Efecto "shimmer" */
 .skeleton::after {
   content: "";
   position: absolute;
@@ -119,8 +120,21 @@
 .skeletonText {
   border-radius: 0.25rem;
 }
+
 .skeletonImg {
   width: 120px;
   height: 120px;
   margin: 0 auto 1rem auto;
+}
+
+/* Badges flotantes (formas alternas) */
+.overlayBadge {
+  width: 50px;
+  text-align: center;
+  font-size: 0.62rem;
+  padding: 0.15rem 0.35rem;
+  margin-left: 10px;
+  border-radius: 4px;
+  background-color: rgba(34, 34, 34, 0.75);
+  color: #fff !important;
 }

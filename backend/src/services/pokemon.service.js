@@ -1,11 +1,13 @@
-// services/pokemon.service.js
+// src/services/pokemon.service.js
 import fetch from "node-fetch";
 
 const BASE_URL = "https://pokeapi.co/api/v2";
-let allPokemonsCache = null; // Cache global para búsqueda y filtrado
+let allPokemonsCache = null;
+let allPokemonsDetailedCache = [];
+let loadingChunks = false;
 
 /**
- * Ejecuta promesas en lotes pequeños para no saturar la API
+ * Procesa en chunks para no saturar fetch
  */
 async function mapLimit(arr, limit, fn) {
   const result = [];
@@ -18,100 +20,140 @@ async function mapLimit(arr, limit, fn) {
 }
 
 /**
- * Obtiene Pokémon con paginación, búsqueda por nombre y filtrado por tipos.
- * Además, agrupa formas alternativas y megaevoluciones junto al Pokémon base.
+ * Obtiene Pokémon con variantes
  */
-export async function fetchPokemonList(page = 1, limit = 20, search = "", types = []) {
-  // Si no hay cache, llenarla
+async function fetchPokemonWithVariants(p) {
+  try {
+    const pokeRes = await fetch(p.url);
+    if (!pokeRes.ok) throw new Error(`Error fetching ${p.name}`);
+    const pokeData = await pokeRes.json();
+
+    const speciesRes = await fetch(pokeData.species.url);
+    if (!speciesRes.ok) throw new Error(`Error fetching species for ${p.name}`);
+    const speciesData = await speciesRes.json();
+
+    const variants = await Promise.all(
+      speciesData.varieties.map(async v => {
+        if (v.is_default) return null;
+        try {
+          const variantRes = await fetch(`${BASE_URL}/pokemon/${v.pokemon.name}`);
+          if (!variantRes.ok) throw new Error(`Error fetching variant ${v.pokemon.name}`);
+          const variantData = await variantRes.json();
+
+          return {
+            id: pokeData.id,
+            name: variantData.name,
+            image: variantData.sprites.other["official-artwork"].front_default,
+            types: variantData.types.map(t => t.type.name.toLowerCase()),
+            weight: variantData.weight,
+            height: variantData.height,
+            isVariant: true,
+            parentName: pokeData.name,
+            variantName: variantData.name !== pokeData.name ? variantData.name : null,
+          };
+        } catch (err) {
+          console.error("Error fetching variant:", v.pokemon.name, err.message);
+          return null;
+        }
+      })
+    );
+
+    return {
+      id: pokeData.id,
+      name: pokeData.name,
+      image: pokeData.sprites.other["official-artwork"].front_default,
+      types: pokeData.types.map(t => t.type.name.toLowerCase()),
+      weight: pokeData.weight,
+      height: pokeData.height,
+      variants: variants.filter(Boolean),
+    };
+  } catch (err) {
+    console.error("Error fetching Pokémon:", p.name, err.message);
+    return null;
+  }
+}
+
+/**
+ * Inicializa cache progresiva
+ * onChunkLoaded -> callback opcional que se ejecuta para cada chunk cargado
+ */
+export async function initializeDetailedCacheProgressive(onChunkLoaded) {
   if (!allPokemonsCache) {
-    const res = await fetch(`${BASE_URL}/pokemon?limit=2000`);
+    const res = await fetch(`${BASE_URL}/pokemon?limit=1025`);
     if (!res.ok) throw new Error("Error obteniendo lista de Pokémon");
     const data = await res.json();
-
-    // Traemos detalles en lotes para no saturar la API
-    allPokemonsCache = await mapLimit(data.results, 10, async (p) => {
-      try {
-        const pokeRes = await fetch(p.url);
-        if (!pokeRes.ok) throw new Error(`Error fetching ${p.name}`);
-        const pokeData = await pokeRes.json();
-
-        // Obtener formas alternativas a través de la especie
-        const speciesRes = await fetch(pokeData.species.url);
-        const speciesData = await speciesRes.json();
-
-        const forms = await Promise.all(
-          speciesData.varieties
-            .filter(v => v.pokemon.name !== pokeData.name)
-            .map(async (v) => {
-              try {
-                const altRes = await fetch(v.pokemon.url);
-                const altData = await altRes.json();
-                return {
-                  id: pokeData.id, // mismo número que el Pokémon base
-                  name: altData.name,
-                  image: altData.sprites.other["official-artwork"].front_default,
-                  types: altData.types.map(t => t.type.name.toLowerCase()),
-                  weight: altData.weight,
-                  height: altData.height,
-                  isAlternative: true
-                };
-              } catch (err) {
-                console.error("Error fetching alternative form:", v.pokemon.name, err.message);
-                return null;
-              }
-            })
-        );
-
-        return {
-          id: pokeData.id,
-          name: pokeData.name,
-          image: pokeData.sprites.other["official-artwork"].front_default,
-          types: pokeData.types.map(t => t.type.name.toLowerCase()),
-          weight: pokeData.weight,
-          height: pokeData.height,
-          forms: forms.filter(f => f !== null) // eliminar null
-        };
-      } catch (err) {
-        console.error("Error fetching Pokémon:", p.name, err.message);
-        return null; // ignoramos Pokémon con error
-      }
-    });
-
-    // Filtrar nulls
-    allPokemonsCache = allPokemonsCache.filter(p => p !== null);
+    allPokemonsCache = data.results;
   }
 
-  // Filtrar por búsqueda
-  let filtered = allPokemonsCache;
+  if (allPokemonsDetailedCache.length > 0) {
+    return allPokemonsDetailedCache;
+  }
+
+  loadingChunks = true;
+
+  const chunkCount = 10; // Dividimos en 10 chunks
+  const chunkSize = Math.ceil(allPokemonsCache.length / chunkCount);
+
+  // 1️⃣ Primer chunk bloqueante
+  const firstChunk = allPokemonsCache.slice(0, chunkSize);
+  const detailedFirst = await mapLimit(firstChunk, 20, fetchPokemonWithVariants);
+  allPokemonsDetailedCache.push(...detailedFirst.filter(Boolean));
+
+  // ⚡ Mostrar inmediatamente el primer chunk
+  if (onChunkLoaded) onChunkLoaded(detailedFirst.filter(Boolean), 1);
+
+  // 2️⃣ Resto de chunks en segundo plano
+  (async () => {
+    for (let i = 1; i < chunkCount; i++) {
+      const chunk = allPokemonsCache.slice(i * chunkSize, (i + 1) * chunkSize);
+      const detailedChunk = await mapLimit(chunk, 20, fetchPokemonWithVariants);
+      allPokemonsDetailedCache.push(...detailedChunk.filter(Boolean));
+
+      if (onChunkLoaded) onChunkLoaded(detailedChunk.filter(Boolean), i + 1);
+      console.log(`✅ Chunk ${i + 1}/${chunkCount} cargado`);
+    }
+    loadingChunks = false;
+    console.log("✅ Todos los Pokémon cargados en cache!");
+  })();
+
+  return allPokemonsDetailedCache;
+}
+
+/**
+ * Lista de Pokémon con filtrado y paginación
+ */
+export async function fetchPokemonList(page = 1, limit = 20, search = "", types = [], onChunkLoaded = null) {
+  const allDetailed = await initializeDetailedCacheProgressive(onChunkLoaded);
+
+  let filtered = allDetailed;
+
+  // 🔎 Búsqueda por nombre
   if (search) {
-    filtered = filtered.filter(p =>
-      p.name.toLowerCase().startsWith(search.toLowerCase())
-    );
+    filtered = filtered.filter(p => p.name.toLowerCase().startsWith(search.toLowerCase()));
   }
 
-  // Filtrar por tipos
+  // 🎯 Filtrado por tipos (inteligente con variantes)
   if (types.length > 0) {
     const typesLower = types.map(t => t.toLowerCase());
-    filtered = filtered.filter(p =>
-      typesLower.every(t => p.types.includes(t))
-    );
+    const newFiltered = [];
+
+    filtered.forEach(p => {
+      const baseHasTypes = typesLower.every(t => p.types.includes(t));
+      const matchingVariants = p.variants?.filter(v =>
+        typesLower.every(t => v.types.includes(t))
+      );
+
+      if (baseHasTypes) newFiltered.push(p);
+      else if (matchingVariants && matchingVariants.length > 0) newFiltered.push(...matchingVariants);
+    });
+
+    filtered = newFiltered;
   }
 
-  // Expandir formas alternativas justo después del Pokémon principal
-  const expanded = [];
-  filtered.forEach(p => {
-    expanded.push(p);
-    if (p.forms && p.forms.length > 0) {
-      expanded.push(...p.forms);
-    }
-  });
-
-  // Paginación sobre resultados expandidos
+  // 📄 Paginación
+  const total = filtered.length;
   const offset = (page - 1) * limit;
-  const paginated = expanded.slice(offset, offset + limit);
+  const paginated = filtered.slice(offset, offset + limit);
 
-  return {
-    pokemons: paginated,
-    total: expanded.length
-  };
+  return { pokemons: paginated, total };
 }
